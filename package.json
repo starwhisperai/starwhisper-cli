@@ -1,0 +1,41 @@
+{
+  "name": "starwhisper-cli",
+  "version": "0.1.0",
+  "description": "Zero-setup local speech-to-text CLI, folder watcher, and MCP server for AI agents with optional StarWhisper Cloud API escalation.",
+  "license": "MIT",
+  "type": "module",
+  "author": "StarWhisper <support@starwhisper.ai>",
+  "homepage": "https://starwhisper.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/starwhisperai/starwhisper-cli.git"
+  },
+  "bin": {
+    "starwhisper": "./bin/starwhisper.js",
+    "sw-transcribe": "./bin/starwhisper.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [
+    "whisper",
+    "speech-to-text",
+    "transcription",
+    "cli",
+    "mcp",
+    "model-context-protocol",
+    "offline-ai",
+    "subtitles",
+    "srt",
+    "vtt"
+  ]
+}
