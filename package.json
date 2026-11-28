@@ -1,6 +1,6 @@
 {
   "name": "starwhisper-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-setup local speech-to-text CLI, folder watcher, and MCP server for AI agents with optional StarWhisper Cloud API escalation.",
   "license": "MIT",
   "type": "module",

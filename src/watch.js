@@ -24,7 +24,7 @@ export async function processWatchPass({
   outDir = dir,
   format = 'txt',
   language = 'auto',
-  engine = 'auto',
+  engine = 'local',
   prompt = '',
   model = null,
   fallbackCloud = false,

@@ -8,6 +8,7 @@ import { PassThrough } from 'node:stream';
 import { parseWhisperStdout, formatOutput, formatSrt, formatVtt } from '../src/formatters.js';
 import { discoverLocalRuntime, maskApiKey } from '../src/discovery.js';
 import { transcribeCloud } from '../src/engines/cloud.js';
+import { transcribeFile } from '../src/transcribe.js';
 import { processWatchPass } from '../src/watch.js';
 import { createMcpHandler, startMcpServer } from '../src/mcp.js';
 
@@ -202,4 +203,84 @@ test('MCP server handles initialize, tools/list, starwhisper_status, and transcr
   const parsedOut = JSON.parse(lines.join('').trim());
   assert.equal(parsedOut.id, 9);
   assert.deepEqual(parsedOut.result, {});
+});
+
+test('transcribeFile is strictly local-only by default even when STARWHISPER_API_KEY is set and no local engine exists', async () => {
+  const dir = tmpDir('sw-cli-optin-');
+  const wav = path.join(dir, 'private.wav');
+  fs.writeFileSync(wav, Buffer.from('RIFFdemoWAVEdata'));
+
+  let networkCalls = 0;
+  const mockFetch = async () => {
+    networkCalls++;
+    return {
+      ok: true,
+      text: async () => JSON.stringify({ success: true, text: 'cloud', duration: 1, language: 'en' })
+    };
+  };
+
+  const envWithKeyOnly = {
+    STARWHISPER_API_KEY: 'sw_live_optin_test_key',
+    STARWHISPER_WHISPER_BIN: path.join(dir, 'missing-whisper-cli'),
+    STARWHISPER_MODEL_PATH: path.join(dir, 'missing-model.bin'),
+    PATH: ''
+  };
+
+  try {
+    // Default invocation must NOT send audio to cloud
+    await assert.rejects(
+      () => transcribeFile({ inputPath: wav, env: envWithKeyOnly, fetchImpl: mockFetch, discoverImpl: () => ({ localReady: false, cloudConfigured: true, apiBaseUrl: 'https://starwhisper.ai' }) }),
+      /local|whisper/i
+    );
+    assert.equal(networkCalls, 0, 'default transcribeFile must never upload audio without explicit opt-in');
+
+    // Explicit engine='auto' WITHOUT fallbackCloud=true must also stay local-only
+    await assert.rejects(
+      () => transcribeFile({ inputPath: wav, engine: 'auto', fallbackCloud: false, env: envWithKeyOnly, fetchImpl: mockFetch, discoverImpl: () => ({ localReady: false, cloudConfigured: true, apiBaseUrl: 'https://starwhisper.ai' }) }),
+      /local|whisper|fallback/i
+    );
+    assert.equal(networkCalls, 0, 'auto mode without fallbackCloud=true must never upload audio');
+
+    // Explicit opt-in via engine='cloud' IS allowed to upload
+    const cloudRes = await transcribeFile({
+      inputPath: wav,
+      engine: 'cloud',
+      env: envWithKeyOnly,
+      fetchImpl: mockFetch,
+      discoverImpl: () => ({ localReady: false, cloudConfigured: true, apiBaseUrl: 'https://starwhisper.ai' })
+    });
+    assert.equal(networkCalls, 1);
+    assert.equal(cloudRes.engine, 'cloud');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('MCP transcribe_audio_file defaults to local-only with fallbackCloud=false unless explicitly opted in', async () => {
+  const captured = [];
+  const handler = createMcpHandler({
+    env: { STARWHISPER_API_KEY: 'sw_live_mcp_optin_1234' },
+    transcribeFileImpl: async (opts) => {
+      captured.push({ engine: opts.engine, fallbackCloud: opts.fallbackCloud });
+      return { text: 'ok', segments: [], engine: opts.engine, elapsedMs: 10 };
+    }
+  });
+
+  // Default call: must request engine='local' and fallbackCloud=false
+  await handler({
+    jsonrpc: '2.0',
+    id: 20,
+    method: 'tools/call',
+    params: { name: 'transcribe_audio_file', arguments: { path: 'secret.wav' } }
+  });
+  assert.deepEqual(captured[0], { engine: 'local', fallbackCloud: false });
+
+  // Explicit opt-in call: fallback_cloud=true passes through
+  await handler({
+    jsonrpc: '2.0',
+    id: 21,
+    method: 'tools/call',
+    params: { name: 'transcribe_audio_file', arguments: { path: 'secret.wav', engine: 'auto', fallback_cloud: true } }
+  });
+  assert.deepEqual(captured[1], { engine: 'auto', fallbackCloud: true });
 });

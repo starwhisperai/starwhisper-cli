@@ -7,11 +7,12 @@ import { transcribeFile } from '../src/transcribe.js';
 import { watchDirectory } from '../src/watch.js';
 import { startMcpServer } from '../src/mcp.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 
 function printHelp() {
   process.stdout.write(`starwhisper-cli v${VERSION}
 Local-first speech-to-text CLI, folder watcher, and MCP server.
+Cloud processing is strictly opt-in (--cloud or --fallback-cloud).
 
 Usage:
   starwhisper transcribe <file> [options]
@@ -22,9 +23,9 @@ Usage:
 Options:
   --format <txt|json|srt|vtt>   Output format (default: txt)
   --lang <code>                 Language code (e.g. en, de, fr) or auto
-  --engine <auto|local|cloud>   Execution engine (default: auto)
-  --cloud                       Shorthand for --engine cloud
-  --fallback-cloud              Fall back to StarWhisper Cloud API if local fails
+  --engine <local|cloud|auto>   Execution engine (default: local)
+  --cloud                       Explicitly use StarWhisper Cloud API (--engine cloud)
+  --fallback-cloud              Explicitly opt in to Cloud API fallback if local is missing/fails
   --model <name-or-path>        Local model name (tiny|base|small|medium|large-v3-turbo) or file path
   --prompt <text>               Vocabulary/domain hint (max 244 chars)
   --out <path>                  Output file (transcribe) or directory (watch)
@@ -98,7 +99,7 @@ async function main() {
     }
     const result = await transcribeFile({
       inputPath: target,
-      engine: flags.engine || 'auto',
+      engine: flags.engine || 'local',
       language: flags.lang || 'auto',
       prompt: flags.prompt || '',
       model: flags.model || null,
@@ -126,7 +127,7 @@ async function main() {
       outDir: flags.out || target,
       format: flags.format || 'txt',
       language: flags.lang || 'auto',
-      engine: flags.engine || 'auto',
+      engine: flags.engine || 'local',
       prompt: flags.prompt || '',
       model: flags.model || null,
       fallbackCloud: Boolean(flags.fallbackCloud),

@@ -6,7 +6,7 @@ import { transcribeCloud } from './engines/cloud.js';
 
 const SERVER_INFO = {
   name: 'starwhisper-mcp',
-  version: '0.1.0'
+  version: '0.1.1'
 };
 
 const TOOLS = [
@@ -21,7 +21,7 @@ const TOOLS = [
   },
   {
     name: 'transcribe_audio_file',
-    description: 'Transcribe a local audio or video file (WAV, MP3, MP4, M4A, WebM, OGG, FLAC) locally or via StarWhisper Cloud API.',
+    description: 'Transcribe a local audio or video file (WAV, MP3, MP4, M4A, WebM, OGG, FLAC). Strictly local-only by default; pass engine="cloud" or fallback_cloud=true to opt into StarWhisper Cloud API.',
     inputSchema: {
       type: 'object',
       required: ['path'],
@@ -29,7 +29,8 @@ const TOOLS = [
         path: { type: 'string', description: 'Absolute or relative path to the audio/video file.' },
         language: { type: 'string', description: 'ISO-639-1 language code (e.g. en, de, fr) or auto.', default: 'auto' },
         format: { type: 'string', enum: ['txt', 'json', 'srt', 'vtt'], default: 'txt' },
-        engine: { type: 'string', enum: ['auto', 'local', 'cloud'], default: 'auto' },
+        engine: { type: 'string', enum: ['local', 'cloud', 'auto'], default: 'local' },
+        fallback_cloud: { type: 'boolean', description: 'Explicitly allow falling back to StarWhisper Cloud API if local transcription is unavailable or fails (default: false).', default: false },
         prompt: { type: 'string', description: 'Optional vocabulary or context prompt (max 244 chars).' }
       },
       additionalProperties: false
@@ -117,9 +118,9 @@ export function createMcpHandler({
           const result = await transcribeFileImpl({
             inputPath: args.path,
             language: args.language || 'auto',
-            engine: args.engine || 'auto',
+            engine: args.engine || 'local',
             prompt: args.prompt || '',
-            fallbackCloud: true,
+            fallbackCloud: args.fallback_cloud === true,
             env
           });
           const formatted = formatOutput(result, args.format || 'txt').trim();

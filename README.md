@@ -7,6 +7,7 @@ Zero-setup local-first speech-to-text CLI, recurring folder watcher, and Model C
 - **Local and free by default:** Auto-detects local `whisper-cli` / StarWhisper desktop engines and models (Windows, macOS, Linux) with zero Python or CUDA setup.
 - **Recurring workflows:** Drop recordings, Zoom calls, or OBS clips into a watched directory and get automatic `.txt`, `.srt`, `.vtt`, or `.json` transcripts.
 - **Built-in MCP server (`starwhisper mcp`):** Gives Claude Desktop, Claude Code, Cursor, Windsurf, and Codex native `transcribe_audio_file`, `transcribe_audio_base64`, and `starwhisper_status` tools over stdio.
+- **Strictly local by default (opt-in cloud):** Audio never leaves your machine even if `STARWHISPER_API_KEY` is set in your environment. Cloud processing runs only when you explicitly pass `--cloud`, `--fallback-cloud`, or `engine: "cloud"` / `fallback_cloud: true` in MCP.
 - **One-flag Cloud escalation (`--cloud`):** Running inside headless CI, Docker, or a laptop without a local model? Set `STARWHISPER_API_KEY` from [StarWhisper Pro](https://starwhisper.ai/dashboard.html?ref=cli) and pass `--cloud` or `--fallback-cloud`.
 
 ## Quick start
